@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Groww – Payday SIP Pledge · Milestone 3 Prototype</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: linear-gradient(135deg, #E8F5F0 0%, #F0F8FF 100%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 40px;
+      gap: 16px;
+    }
+
+    .proto-label {
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      text-align: center;
+    }
+
+    /* Phone frame */
+    .phone {
+      width: 393px;
+      height: 852px;
+      background: #fff;
+      border-radius: 50px;
+      box-shadow: 0 0 0 3px #1a1a1a, 0 0 0 5px #444, 0 32px 80px rgba(0,0,0,0.35);
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .notch {
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 126px; height: 36px;
+      background: #1a1a1a;
+      border-radius: 0 0 22px 22px;
+      z-index: 999;
+    }
+
+    /* Screens */
+    .screen {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .screen.active { opacity: 1; pointer-events: all; }
+
+    /* Status bar */
+    .status-bar {
+      height: 48px;
+      padding: 14px 24px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1a1a1a;
+      flex-shrink: 0;
+    }
+    .status-icons { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+
+    /* App header */
+    .app-bar {
+      padding: 10px 20px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #F0F0F0;
+      flex-shrink: 0;
+    }
+    .back { background: none; border: none; font-size: 22px; cursor: pointer; color: #333; line-height: 1; padding: 2px 4px; }
+    .bar-title { font-size: 16px; font-weight: 700; color: #111; flex: 1; }
+    .bar-step { font-size: 12px; color: #999; font-weight: 500; }
+    .groww-logo { font-size: 22px; font-weight: 900; color: #00B386; letter-spacing: -0.5px; }
+
+    /* Progress */
+    .progress { height: 3px; background: #F0F0F0; flex-shrink: 0; }
+    .progress-fill { height: 100%; background: #00B386; border-radius: 0 2px 2px 0; transition: width 0.3s ease; }
+
+    /* Content area */
+    .content { padding: 20px 20px 0; flex: 1; }
+    .pg-title { font-size: 22px; font-weight: 800; color: #111; line-height: 1.25; margin-bottom: 6px; }
+    .pg-sub { font-size: 13.5px; color: #666; line-height: 1.5; margin-bottom: 20px; }
+
+    /* Bottom action area */
+    .bottom { padding: 16px 20px 36px; border-top: 1px solid #F5F5F5; flex-shrink: 0; }
+    .btn {
+      width: 100%; padding: 16px;
+      border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 700;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary { background: #00B386; color: #fff; }
+    .btn-primary:hover { background: #009970; }
+    .btn-primary:disabled { background: #C0E8DC; color: #fff; cursor: not-allowed; }
+    .btn-ghost { background: none; color: #999; font-size: 14px; font-weight: 500; padding: 10px; margin-top: 4px; }
+
+    /* ── SCREEN 0: ORDER CONFIRMED ── */
+    .order-icon {
+      width: 72px; height: 72px;
+      background: #E8F9F4; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px; margin: 20px auto 12px;
+    }
+    .order-title { text-align: center; font-size: 22px; font-weight: 800; color: #111; margin-bottom: 4px; }
+    .order-note { text-align: center; font-size: 13px; color: #999; margin-bottom: 20px; }
+    .order-card {
+      background: #F9FAFB; border-radius: 16px;
+      padding: 16px; margin-bottom: 18px;
+    }
+    .order-row { display: flex; justify-content: space-between; padding: 5px 0; }
+    .ol { font-size: 13px; color: #888; }
+    .ov { font-size: 13px; font-weight: 700; color: #111; }
+    .ov.green { color: #00B386; }
+    .od { height: 1px; background: #EEE; margin: 8px 0; }
+    .insight-banner {
+      background: linear-gradient(135deg, #E0F7F0, #C8F0E4);
+      border: 1.5px solid #00B386;
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .ib-title { font-size: 14px; font-weight: 800; color: #007A5E; margin-bottom: 5px; }
+    .ib-text { font-size: 13px; color: #333; line-height: 1.5; margin-bottom: 14px; }
+
+    /* ── SCREEN 1: GOAL PICKER ── */
+    .goal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .goal-tile {
+      background: #F9FAFB; border: 2px solid #EBEBEB;
+      border-radius: 18px; padding: 20px 12px;
+      cursor: pointer; text-align: center; transition: 0.15s;
+    }
+    .goal-tile:hover { border-color: #00B386; }
+    .goal-tile.sel { border-color: #00B386; background: #E8F9F4; }
+    .goal-tile .gi { font-size: 34px; margin-bottom: 10px; }
+    .goal-tile .gn { font-size: 13px; font-weight: 700; color: #111; line-height: 1.3; }
+
+    /* ── SCREEN 2: AMOUNT & DATE ── */
+    .amount-wrap { text-align: center; margin: 16px 0 12px; }
+    .amt-label { font-size: 13px; color: #999; margin-bottom: 2px; }
+    .amt-val { font-size: 48px; font-weight: 900; color: #111; }
+    .amt-cur { font-size: 32px; font-weight: 700; color: #666; }
+
+    input[type=range] {
+      width: 100%; -webkit-appearance: none;
+      height: 6px; border-radius: 3px; outline: none; cursor: pointer; margin: 10px 0 6px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: #00B386;
+      box-shadow: 0 2px 10px rgba(0,179,134,0.4);
+      cursor: pointer;
+    }
+    .slider-ends { display: flex; justify-content: space-between; font-size: 11.5px; color: #BBB; margin-bottom: 20px; }
+
+    .date-label { font-size: 14px; font-weight: 700; color: #111; margin-bottom: 10px; }
+    .date-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .date-btn {
+      padding: 10px 18px;
+      border: 2px solid #E0E0E0; border-radius: 12px;
+      background: #fff; font-size: 14px; font-weight: 700;
+      color: #333; cursor: pointer; transition: 0.15s;
+    }
+    .date-btn:hover { border-color: #00B386; }
+    .date-btn.sel { border-color: #00B386; background: #E8F9F4; color: #007A5E; }
+    .helper { font-size: 12px; color: #BBB; text-align: center; margin-top: 16px; }
+
+    /* ── SCREEN 3: PLAN PREVIEW ── */
+    .plan-card {
+      background: linear-gradient(135deg, #E0F7F0, #C8F0E4);
+      border-radius: 20px; padding: 20px; margin-bottom: 14px;
+    }
+    .pc-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+      color: #007A5E; font-weight: 800; margin-bottom: 14px;
+    }
+    .pc-row {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 9px 0; border-bottom: 1px solid rgba(0,150,100,0.15);
+    }
+    .pc-row:last-child { border-bottom: none; }
+    .pcl { font-size: 13px; color: #555; }
+    .pcv { font-size: 14px; font-weight: 800; color: #111; text-align: right; max-width: 55%; line-height: 1.3; }
+    .pcv.em { color: #00B386; }
+    .pause-note {
+      background: #F9FAFB; border-radius: 12px;
+      padding: 12px 14px; font-size: 12px; color: #888;
+      text-align: center; margin-bottom: 12px; line-height: 1.5;
+    }
+    .disclaimer { font-size: 10px; color: #CCC; text-align: center; line-height: 1.4; }
+
+    /* ── SCREEN 4: PLEDGE CONFIRMED ── */
+    .success-top {
+      background: linear-gradient(160deg, #E0F7F0 0%, #fff 55%);
+      padding: 36px 20px 24px; text-align: center;
+    }
+    .plant { font-size: 72px; animation: popIn 0.5s cubic-bezier(.3,1.6,.5,1); display: block; margin-bottom: 12px; }
+    @keyframes popIn { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .s-title { font-size: 26px; font-weight: 900; color: #111; margin-bottom: 6px; }
+    .s-sub { font-size: 14px; color: #666; line-height: 1.5; }
+    .confirm-card {
+      background: #F9FAFB; border-radius: 18px;
+      padding: 18px 20px; margin: 0 20px 16px;
+    }
+    .cc-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; }
+    .ccl { font-size: 13px; color: #888; }
+    .ccv { font-size: 14px; font-weight: 800; color: #111; }
+    .ccv.g { color: #00B386; }
+    .remind-note {
+      font-size: 13px; color: #666; text-align: center;
+      padding: 0 20px 16px; line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+<div class="proto-label">📱 Prototype only · Not an official Groww product · Dummy data · No real money</div>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <!-- ═══ SCREEN 0: ORDER CONFIRMED ═══ -->
+  <div class="screen active" id="s0">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="groww-logo">groww</div>
+      <div class="status-icons">▲▲▲ 100%</div>
+    </div>
+    <div class="content" style="overflow-y:auto;">
+      <div class="order-icon">✅</div>
+      <div class="order-title">Order Placed!</div>
+      <div class="order-note">Your order is being processed</div>
+      <div class="order-card">
+        <div class="order-row"><span class="ol">Stock</span><span class="ov">Zomato Ltd.</span></div>
+        <div class="order-row"><span class="ol">Exchange</span><span class="ov">NSE</span></div>
+        <div class="order-row"><span class="ol">Qty</span><span class="ov">3 shares @ ₹700</span></div>
+        <div class="od"></div>
+        <div class="order-row"><span class="ol">Amount Paid</span><span class="ov green">₹2,100</span></div>
+      </div>
+      <div class="insight-banner">
+        <div class="ib-title">💡 68% of earners like you stay invested by setting a monthly plan</div>
+        <div class="ib-text">Goal-linked investors repeat 2× more. Set yours in 60 seconds — pause or cancel anytime.</div>
+        <button class="btn btn-primary" onclick="go(1)">Set My Payday Plan →</button>
+      </div>
+      <button class="btn btn-ghost" onclick="go(1)">Skip for now</button>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN 1: GOAL PICKER ═══ -->
+  <div class="screen" id="s1">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="groww-logo">groww</div>
+      <div class="status-icons">▲▲▲ 100%</div>
+    </div>
+    <div class="app-bar">
+      <button class="back" onclick="go(0)">←</button>
+      <span class="bar-title">Payday Plan</span>
+      <span class="bar-step">Step 1 of 3</span>
+    </div>
+    <div class="progress"><div class="progress-fill" style="width:33%"></div></div>
+    <div class="content">
+      <div class="pg-title">What are you saving for?</div>
+      <div class="pg-sub">Helps us pick the right fund — no investment advice, just structure.</div>
+      <div class="goal-grid">
+        <div class="goal-tile" id="g0" onclick="pickGoal(0)"><div class="gi">🛡️</div><div class="gn">Emergency Fund</div></div>
+        <div class="goal-tile" id="g1" onclick="pickGoal(1)"><div class="gi">✈️</div><div class="gn">Travel / Gadgets</div></div>
+        <div class="goal-tile" id="g2" onclick="pickGoal(2)"><div class="gi">💰</div><div class="gn">Save on Tax (ELSS)</div></div>
+        <div class="goal-tile" id="g3" onclick="pickGoal(3)"><div class="gi">📈</div><div class="gn">Just Keep Growing</div></div>
+      </div>
+    </div>
+    <div class="bottom">
+      <button class="btn btn-primary" id="g-next" onclick="go(2)" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN 2: AMOUNT & DATE ═══ -->
+  <div class="screen" id="s2">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="groww-logo">groww</div>
+      <div class="status-icons">▲▲▲ 100%</div>
+    </div>
+    <div class="app-bar">
+      <button class="back" onclick="go(1)">←</button>
+      <span class="bar-title">Payday Plan</span>
+      <span class="bar-step">Step 2 of 3</span>
+    </div>
+    <div class="progress"><div class="progress-fill" style="width:66%"></div></div>
+    <div class="content">
+      <div class="pg-title">How much on payday?</div>
+      <div class="amount-wrap">
+        <div class="amt-label">Monthly SIP Amount</div>
+        <div><span class="amt-cur">₹</span><span class="amt-val" id="amt-disp">500</span></div>
+      </div>
+      <input type="range" id="sip-range" min="500" max="5000" step="100" value="500" oninput="updateAmt(this.value)" />
+      <div class="slider-ends"><span>₹500</span><span>₹5,000</span></div>
+      <div class="date-label">When does your salary hit?</div>
+      <div class="date-row">
+        <button class="date-btn" id="d1" onclick="pickDate('1st')">1st</button>
+        <button class="date-btn" id="d5" onclick="pickDate('5th')">5th</button>
+        <button class="date-btn" id="d10" onclick="pickDate('10th')">10th</button>
+        <button class="date-btn" id="d15" onclick="pickDate('15th')">15th</button>
+      </div>
+      <div class="helper">Start small. You can always increase it later.</div>
+    </div>
+    <div class="bottom">
+      <button class="btn btn-primary" id="d-next" onclick="go(3)" disabled>Preview My Plan</button>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN 3: PLAN PREVIEW ═══ -->
+  <div class="screen" id="s3">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="groww-logo">groww</div>
+      <div class="status-icons">▲▲▲ 100%</div>
+    </div>
+    <div class="app-bar">
+      <button class="back" onclick="go(2)">←</button>
+      <span class="bar-title">Payday Plan</span>
+      <span class="bar-step">Step 3 of 3</span>
+    </div>
+    <div class="progress"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="content" style="overflow-y:auto;">
+      <div class="pg-title" style="margin-bottom:16px;">Your Payday Plan</div>
+      <div class="plan-card">
+        <div class="pc-label">📋 Plan Summary</div>
+        <div class="pc-row"><span class="pcl">Your Goal</span><span class="pcv" id="pv-goal">Emergency Fund</span></div>
+        <div class="pc-row"><span class="pcl">Fund</span><span class="pcv" id="pv-fund">Nifty 50 Index Fund — Direct</span></div>
+        <div class="pc-row"><span class="pcl">Monthly SIP</span><span class="pcv" id="pv-amt">₹500 / month</span></div>
+        <div class="pc-row"><span class="pcl">Payday Date</span><span class="pcv" id="pv-date">5th of every month</span></div>
+        <div class="pc-row"><span class="pcl">Est. in 1 year</span><span class="pcv em" id="pv-est">₹6,280</span></div>
+      </div>
+      <div class="pause-note">🔒 You can pause or cancel this plan anytime from Settings → SIP Manager</div>
+      <div class="disclaimer">Returns estimated at 10% p.a. CAGR. Not a guarantee. Mutual fund investments are subject to market risks. Please read all scheme-related documents carefully.</div>
+    </div>
+    <div class="bottom">
+      <button class="btn btn-primary" onclick="go(4)">Confirm My Pledge ✓</button>
+      <button class="btn btn-ghost" onclick="go(2)" style="color:#00B386;font-weight:700;">← Edit Plan</button>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN 4: PLEDGE CONFIRMED ═══ -->
+  <div class="screen" id="s4">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="groww-logo">groww</div>
+      <div class="status-icons">▲▲▲ 100%</div>
+    </div>
+    <div class="success-top">
+      <span class="plant" id="plant-emoji">🌱</span>
+      <div class="s-title">Payday Pledge is Live!</div>
+      <div class="s-sub">Great first step. Your habit starts on <strong id="conf-date">5th January</strong>.</div>
+    </div>
+    <div class="confirm-card">
+      <div class="cc-row"><span class="ccl">First SIP triggers</span><span class="ccv g" id="conf-sip">Jan 5, 2027</span></div>
+      <div class="cc-row"><span class="ccl">Monthly amount</span><span class="ccv" id="conf-amt">₹500</span></div>
+      <div class="cc-row"><span class="ccl">Fund</span><span class="ccv" id="conf-fund" style="font-size:12px;">Nifty 50 Index Fund</span></div>
+    </div>
+    <div class="remind-note">🔔 We'll remind you <strong>2 days before</strong> your first SIP so you're never caught off-guard.</div>
+    <div style="padding: 0 20px 36px;">
+      <button class="btn btn-primary" onclick="go(0)">View My Portfolio →</button>
+      <button class="btn btn-ghost" style="color:#00B386; font-weight:600;">Share with a friend 🎉</button>
+    </div>
+  </div>
+
+</div>
+
+<div style="font-size:11.5px; color:#888; text-align:center; max-width:393px;">
+  Built with Claude for Groww Milestone 3 · Click through the 5 screens
+</div>
+
+<script>
+  const goalNames = ['Emergency Fund','Travel / Gadgets','Tax Saving (ELSS)','Just Keep Growing'];
+  const goalFunds = [
+    'Nifty 50 Index Fund — Direct',
+    'Short Duration Debt Fund — Direct',
+    'ELSS Tax Saver Fund — Direct',
+    'Nifty 50 Index Fund — Direct'
+  ];
+  let selGoal = null, selDate = null, sipAmt = 500;
+
+  function go(n) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('s' + n).classList.add('active');
+    if (n === 3) refreshPreview();
+    if (n === 4) refreshConfirm();
+    // Restart plant animation
+    if (n === 4) {
+      const p = document.getElementById('plant-emoji');
+      p.style.animation = 'none';
+      void p.offsetWidth;
+      p.style.animation = '';
+    }
+  }
+
+  function pickGoal(i) {
+    document.querySelectorAll('.goal-tile').forEach(t => t.classList.remove('sel'));
+    document.getElementById('g' + i).classList.add('sel');
+    selGoal = i;
+    document.getElementById('g-next').disabled = false;
+  }
+
+  function pickDate(d) {
+    document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('sel'));
+    document.getElementById('d' + d.replace(/\D/g,'')).classList.add('sel');
+    selDate = d;
+    document.getElementById('d-next').disabled = false;
+  }
+
+  function updateAmt(v) {
+    sipAmt = parseInt(v);
+    document.getElementById('amt-disp').textContent = sipAmt.toLocaleString('en-IN');
+    const pct = (v - 500) / 4500 * 100;
+    document.getElementById('sip-range').style.background =
+      `linear-gradient(to right,#00B386 0%,#00B386 ${pct}%,#E0E0E0 ${pct}%,#E0E0E0 100%)`;
+  }
+
+  function refreshPreview() {
+    const g = selGoal !== null ? goalNames[selGoal] : 'Emergency Fund';
+    const f = selGoal !== null ? goalFunds[selGoal] : goalFunds[0];
+    const d = selDate || '5th';
+    const est = Math.round(sipAmt * 12 * 1.055);
+    document.getElementById('pv-goal').textContent = g;
+    document.getElementById('pv-fund').textContent = f;
+    document.getElementById('pv-amt').textContent = '₹' + sipAmt.toLocaleString('en-IN') + ' / month';
+    document.getElementById('pv-date').textContent = d + ' of every month';
+    document.getElementById('pv-est').textContent = '₹' + est.toLocaleString('en-IN');
+  }
+
+  function refreshConfirm() {
+    const d = selDate || '5th';
+    const f = selGoal !== null ? goalFunds[selGoal].split('—')[0].trim() : 'Nifty 50 Index Fund';
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const now = new Date();
+    let m = now.getMonth() + 1; let y = now.getFullYear();
+    if (m > 11) { m = 0; y++; }
+    const sipDate = months[m] + ' ' + d.replace(/\D/g,'') + ', ' + y;
+    document.getElementById('conf-date').textContent = d + ' of next month';
+    document.getElementById('conf-sip').textContent = sipDate;
+    document.getElementById('conf-amt').textContent = '₹' + sipAmt.toLocaleString('en-IN');
+    document.getElementById('conf-fund').textContent = f;
+  }
+
+  // Init slider gradient
+  updateAmt(500);
+</script>
+</body>
+</html>
